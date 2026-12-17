@@ -1,0 +1,2 @@
+Model: BAAI/bge-small-en-v1.5 (MIT licence), ONNX conversion by Xenova.
+

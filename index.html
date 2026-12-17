@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d3a5f">
+<meta name="robots" content="noindex, nofollow">
+<title>Regs Library</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--ink:#16202b;--mute:#5d6b7a;--line:#dde2e8;--acc:#1d3a5f;--acc2:#2d6cb5;--mark:#ffe27a;--sec:#a65e00;--sup:#7d5ba6;--ok:#2f8a55}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#18202a;--ink:#e6ebf0;--mute:#93a1af;--line:#2a3542;--acc:#9cc4f2;--acc2:#6aa8ec;--mark:#7a5d00;--sec:#e0a050;--sup:#b79be0;--ok:#5cc08a}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+h1{font-size:17px;margin:0;font-weight:700;flex:1}
+button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.pri{background:var(--acc);color:var(--bg);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5}
+.icon{padding:6px 10px;min-width:40px}
+#q{flex:1;font:inherit;font-size:17px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-width:0}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{white-space:nowrap;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--mute)}
+.chip.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+main{padding:10px 12px 80px;max-width:900px;margin:auto}
+.sum{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.hit{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 8px;cursor:pointer}
+.hit .t{font-weight:600;font-size:15px}
+.hit .m{font-size:12.5px;color:var(--mute);margin:2px 0 4px;display:flex;flex-wrap:wrap;gap:4px 8px}
+.hit .s{font-size:14px;color:var(--ink);word-break:break-word}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;border:1px solid currentColor}
+.tag.sec{color:var(--sec)}.tag.sup{color:var(--sup)}.tag.cite{color:var(--ok)}
+.docs{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.doc{font-size:14px;padding:8px 10px;border-radius:10px;background:var(--card);border:1px dashed var(--line);cursor:pointer}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.panel h2{font-size:16px;margin:0 0 6px}
+.mute{color:var(--mute);font-size:14px}
+.prog{height:8px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.prog>i{display:block;height:100%;width:0;background:var(--acc2);transition:width .3s}
+details summary{cursor:pointer;color:var(--acc2);font-size:14px}
+.more{display:block;margin:10px auto}
+h3.tier{font-size:15px;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--acc);color:var(--acc)}
+.pchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.pchip{font-size:12.5px;padding:3px 8px;border-radius:8px}.pchip.pm{border-style:dashed}
+.sum a{color:var(--acc2)}
+/* viewer */
+#viewer{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column}
+#viewer.open{display:flex}
+#vbar{padding:calc(8px + env(safe-area-inset-top)) 8px 8px;border-bottom:1px solid var(--line);background:var(--card)}
+#vtitle{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#vpage{width:58px;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center}
+#vbody{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;position:relative;touch-action:pan-x pan-y}
+#vstage{position:relative;margin:8px auto;background:#fff;box-shadow:0 1px 6px #0003}
+#vstage canvas{display:block;width:100%;height:auto}
+#hl{position:absolute;inset:0;pointer-events:none}
+#hl i{position:absolute;background:rgba(255,200,0,.42);mix-blend-mode:multiply;border-radius:2px}
+#vtext{padding:14px;white-space:pre-wrap;font-size:14.5px;max-width:800px;margin:auto}
+#vinfo{font-size:12.5px;color:var(--mute);padding:4px 10px 8px;border-top:1px solid var(--line);background:var(--card);max-height:30vh;overflow:auto}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;padding:6px 10px}.seg button.on{background:var(--acc);color:var(--bg)}
+.hidden{display:none!important}
+.warn{color:#b3261e;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Regs Library</h1>
+    <button class="icon" id="bSetup" aria-label="Library setup">⚙︎</button>
+  </div>
+  <form class="row" id="form" style="margin-top:8px" autocomplete="off">
+    <input id="q" type="search" placeholder="Search every page… e.g. weep vent 1200" enterkeyhint="search" aria-label="Search">
+    <button class="pri" type="submit">Go</button>
+  </form>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <div id="setup" class="hidden"></div>
+  <div id="results"></div>
+</main>
+
+<div id="viewer" role="dialog" aria-modal="true">
+  <div id="vbar">
+    <div class="row">
+      <button class="icon" id="vclose" aria-label="Close">✕</button>
+      <div id="vtitle"></div>
+      <div class="seg"><button id="mPdf" class="on">PDF</button><button id="mText">Text</button></div>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="icon" id="vprev" aria-label="Previous page">‹</button>
+      <input id="vpage" inputmode="numeric" aria-label="Page"><span class="mute" id="vof"></span>
+      <button class="icon" id="vnext" aria-label="Next page">›</button>
+      <span style="flex:1"></span>
+      <button class="icon" id="vzo" aria-label="Zoom out">−</button>
+      <button class="icon" id="vzi" aria-label="Zoom in">+</button>
+      <button class="icon" id="vshare" aria-label="Open in another app">⇪</button>
+    </div>
+  </div>
+  <div id="vbody"><div id="vstage"><canvas id="vc"></canvas><div id="hl"></div></div><div id="vtext" class="hidden"></div></div>
+  <div id="vinfo"></div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
