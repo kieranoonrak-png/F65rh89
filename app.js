@@ -293,13 +293,22 @@ async function doLib(files) {
 }
 $('#bSetup').onclick = () => { const s = $('#setup'); s.classList.contains('hidden') ? showSetup(true) : showSetup(false); };
 
+// ---------- links from Ask the regs library: #d<doc id>p<page> opens that page ----------
+function openFromLink() {
+  const m = location.hash.match(/^#d(\d+)p(\d+)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname);
+  openViewer(Number(m[1]), Number(m[2])).catch(() => {});
+}
+window.addEventListener('hashchange', () => { if (st.hasIndex) openFromLink(); });
+
 // ---------- start ----------
 (async () => {
   renderChips();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try {
     const s = await dbw('status'); st.hasIndex = s.hasIndex;
-    if (!s.hasIndex) showSetup(true); else run();
+    if (!s.hasIndex) showSetup(true); else { run(); openFromLink(); }
   } catch (e) {
     $('#results').innerHTML = `<p class="warn">This browser could not start the search database (${esc(e.message)}). Use Chrome on Android, version 109 or later.</p>`;
   }
