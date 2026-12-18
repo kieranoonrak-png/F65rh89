@@ -127,8 +127,10 @@ async function libFile(path) {
 
 // ---------- viewer ----------
 const V = { doc: null, page: 1, pdf: null, zoom: 1, mode: 'pdf', file: null, terms: [], renderTask: null };
-async function openViewer(docId, page) {
-  const doc = await dbw('doc', { docId });
+async function openViewer(docId, page, info) {
+  let doc = null;
+  try { doc = await Promise.race([dbw('doc', { docId }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), info ? 4000 : 60000))]); } catch (e) { if (!info) throw e; }
+  if (!doc) doc = { id: docId, title: info.title, npages: info.n || 1, path: info.f, ext: (info.f.split('.').pop() || '').toLowerCase(), folder: info.f.split('/')[1] || '', ncites: 0, offline: true };
   V.doc = doc; V.page = page; V.terms = st.hl && st.hl.length ? st.hl.flatMap(t => termsOf(t)) : termsOf(st.q); V.pdf = null; V.file = null;
   $('#vtitle').textContent = doc.title;
   $('#vof').textContent = '/ ' + doc.npages;
@@ -159,10 +161,12 @@ async function showPage() {
   const info = [];
   if (V.note) info.push(`<div class="warn">${esc(V.note)}</div>`);
   info.push(`<div>${esc(short(d.folder))} ${tags(d)}</div><div class="mute">${esc(d.path.replace(/^Building Regs Library\//, ''))}</div>`);
+  if (d.offline) info.push('<div class="mute">Opened from Ask the regs library.</div>');
   if (d.ncites) info.push(`<details><summary>Cited in ${d.ncites} audit row${d.ncites === 1 ? '' : 's'}</summary><div class="mute">${esc(d.cites)}</div></details>`);
   $('#vinfo').innerHTML = info.join('');
   if (V.mode === 'text' || !V.pdf) {
-    const p = await dbw('page', { docId: d.id, page: V.page });
+    let p = null;
+    try { p = d.offline ? null : await dbw('page', { docId: d.id, page: V.page }); } catch (e) {}
     $('#vtext').innerHTML = p && p.text ? hiText(p.text) : '<span class="mute">No text on this page (it may be a drawing or a blank page).</span>';
     $('#vbody').scrollTop = 0;
     if (V.terms.length) $('#vtext mark')?.scrollIntoView({ block: 'center' });
@@ -295,14 +299,16 @@ $('#bSetup').onclick = () => { const s = $('#setup'); s.classList.contains('hidd
 
 // ---------- links from Ask the regs library: #d<doc id>p<page> opens that page ----------
 function openFromLink(url) {
-  // accepts ?d=<doc id>&p=<page> (used by Ask the regs library) or #d<id>p<page>
+  // ?d=<doc id>&p=<page>[&f=<file path>&t=<title>&n=<pages>] (from Ask the regs library), or #d<id>p<page>
   const u = new URL(url || location.href);
   const q = u.searchParams, h = u.hash.match(/^#d(\d+)p(\d+)$/);
   const d = Number(q.get('d') || (h && h[1])), p = Number(q.get('p') || (h && h[2]) || 1);
-  if (!d) return;
+  if (!d) return false;
   if (!url) history.replaceState(null, '', location.pathname);
-  if (!st.hasIndex) { pendingLink = { d, p }; return; }
-  openViewer(d, p).catch(() => {});
+  const info = q.get('f') ? { f: q.get('f'), title: q.get('t') || q.get('f').split('/').pop(), n: Number(q.get('n')) || 1 } : null;
+  if (!st.hasIndex && !info) { pendingLink = { d, p }; return true; }
+  openViewer(d, p, info).catch(e => { $('#results').insertAdjacentHTML('afterbegin', `<p class="warn">Couldn't open that page (${esc(e.message)}).</p>`); });
+  return true;
 }
 let pendingLink = null;
 // when Android hands a link to the already-open app
@@ -318,6 +324,8 @@ window.addEventListener('hashchange', () => { if (st.hasIndex) openFromLink(); }
     const s = await dbw('status'); st.hasIndex = s.hasIndex;
     if (!s.hasIndex) showSetup(true); else { run(); openFromLink(); if (pendingLink) { const x = pendingLink; pendingLink = null; openViewer(x.d, x.p).catch(() => {}); } }
   } catch (e) {
-    $('#results').innerHTML = `<p class="warn">This browser could not start the search database (${esc(e.message)}). Use Chrome on Android, version 109 or later.</p>`;
+    const busy = /Access Handle|another open/i.test(e.message);
+    $('#results').innerHTML = busy ? `<p class="warn">Regs Library is already open in another window, so search can't start here. Close the other window (or this one) and use one at a time. PDF pages opened from Ask the regs library still work.</p>`
+      : `<p class="warn">This browser could not start the search database (${esc(e.message)}). Use Chrome on Android, version 109 or later.</p>`;
   }
 })();
