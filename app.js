@@ -295,10 +295,12 @@ $('#bSetup').onclick = () => { const s = $('#setup'); s.classList.contains('hidd
 
 // ---------- links from Ask the regs library: #d<doc id>p<page> opens that page ----------
 function openFromLink() {
-  const m = location.hash.match(/^#d(\d+)p(\d+)$/);
-  if (!m) return;
+  // accepts ?d=<doc id>&p=<page> (used by Ask the regs library) or #d<id>p<page>
+  const q = new URLSearchParams(location.search), h = location.hash.match(/^#d(\d+)p(\d+)$/);
+  const d = Number(q.get('d') || (h && h[1])), p = Number(q.get('p') || (h && h[2]) || 1);
+  if (!d) return;
   history.replaceState(null, '', location.pathname);
-  openViewer(Number(m[1]), Number(m[2])).catch(() => {});
+  openViewer(d, p).catch(() => {});
 }
 window.addEventListener('hashchange', () => { if (st.hasIndex) openFromLink(); });
 
