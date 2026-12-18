@@ -294,14 +294,19 @@ async function doLib(files) {
 $('#bSetup').onclick = () => { const s = $('#setup'); s.classList.contains('hidden') ? showSetup(true) : showSetup(false); };
 
 // ---------- links from Ask the regs library: #d<doc id>p<page> opens that page ----------
-function openFromLink() {
+function openFromLink(url) {
   // accepts ?d=<doc id>&p=<page> (used by Ask the regs library) or #d<id>p<page>
-  const q = new URLSearchParams(location.search), h = location.hash.match(/^#d(\d+)p(\d+)$/);
+  const u = new URL(url || location.href);
+  const q = u.searchParams, h = u.hash.match(/^#d(\d+)p(\d+)$/);
   const d = Number(q.get('d') || (h && h[1])), p = Number(q.get('p') || (h && h[2]) || 1);
   if (!d) return;
-  history.replaceState(null, '', location.pathname);
+  if (!url) history.replaceState(null, '', location.pathname);
+  if (!st.hasIndex) { pendingLink = { d, p }; return; }
   openViewer(d, p).catch(() => {});
 }
+let pendingLink = null;
+// when Android hands a link to the already-open app
+if ('launchQueue' in window) window.launchQueue.setConsumer(p => { if (p && p.targetURL) openFromLink(p.targetURL); });
 window.addEventListener('hashchange', () => { if (st.hasIndex) openFromLink(); });
 
 // ---------- start ----------
@@ -309,8 +314,9 @@ window.addEventListener('hashchange', () => { if (st.hasIndex) openFromLink(); }
   renderChips();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   try {
+    openFromLink();
     const s = await dbw('status'); st.hasIndex = s.hasIndex;
-    if (!s.hasIndex) showSetup(true); else { run(); openFromLink(); }
+    if (!s.hasIndex) showSetup(true); else { run(); openFromLink(); if (pendingLink) { const x = pendingLink; pendingLink = null; openViewer(x.d, x.p).catch(() => {}); } }
   } catch (e) {
     $('#results').innerHTML = `<p class="warn">This browser could not start the search database (${esc(e.message)}). Use Chrome on Android, version 109 or later.</p>`;
   }
