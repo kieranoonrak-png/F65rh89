@@ -10,7 +10,11 @@ const DBNAME = '/library_index.db';
 async function ready() {
   if (pool || db) return;
   sqlite3 = await sqlite3InitModule({ print: () => {}, printErr: () => {} });
-  pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'regs-lib', initialCapacity: 4 });
+  // a previous copy of the app (e.g. just reloaded from a link) may still hold the files for a moment: retry briefly
+  for (let i = 0; ; i++) {
+    try { pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'regs-lib', initialCapacity: 4 }); break; }
+    catch (e) { if (i >= 12) throw e; await new Promise(r => setTimeout(r, 500)); }
+  }
 }
 
 function openDb() {
