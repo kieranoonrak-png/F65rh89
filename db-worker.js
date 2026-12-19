@@ -396,6 +396,7 @@ const handlers = {
       { key: 'icw', name: 'ICW Technical Manual', docs: [] },
       { key: 'ad', name: 'Approved Documents', docs: [] },
       { key: 'std', name: 'Standards and guidance', docs: [] },
+      { key: 'prd', name: 'Product data (manufacturers)', docs: [] },
       { key: 'sec', name: 'Warranty manuals (secondary)', docs: [] },
       { key: 'sup', name: 'Superseded or not used', docs: [] },
     ];
@@ -407,7 +408,7 @@ const handlers = {
     for (const d of [...docs.values()].sort((x, y) => y.sc - x.sc || x.rank - y.rank)) {
       const info = rows('select id, title, folder, path, ext, npages, secondary, superseded, ncites from docs where id=?', [d.doc_id])[0];
       Object.assign(d, info);
-      const t = info.superseded ? 4 : info.secondary ? 3 : info.folder.startsWith('01') ? 0 : info.folder.startsWith('02') ? 1 : 2;
+      const t = info.superseded ? 5 : info.secondary ? 4 : info.folder.startsWith('01') ? 0 : info.folder.startsWith('02') ? 1 : info.folder.startsWith('10') ? 3 : 2;
       T[t].docs.push(d);
     }
     // The library holds three copies of the ICW manual (original + two scans): show the original only

@@ -21,7 +21,7 @@ const imw = makeRpc(new Worker('import-worker.js'), m => progressCb && progressC
 // ---------- state ----------
 const FOLDERS = [
   ['01 ICW', 'ICW'], ['02 Approved Documents', 'Approved Docs'], ['03 Standards', 'Standards'], ['04 BRE', 'BRE'],
-  ['05 Other guidance', 'Other guidance'], ['06 Not from CIS - private reference only', 'Private ref (06)'], ['07 Superseded or not used', 'Superseded (07)'],
+  ['05 Other guidance', 'Other guidance'], ['06 Not from CIS - private reference only', 'Private ref (06)'], ['07 Superseded or not used', 'Superseded (07)'], ['10 Product data', 'Products (10)'],
 ];
 const st = { exact: false, loose: false, hl: null, folders: new Set(), noSecondary: false, noSuperseded: false, q: '', offset: 0, docId: null, docTitle: '', hasIndex: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem('rl-filters') || '{}'), { q: '', offset: 0, docId: null }); st.folders = new Set(st.folders || []); } catch { st.folders = new Set(); }
